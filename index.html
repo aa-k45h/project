@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ask the 8 ball</title>
-<meta name="claude:search" content="A fortune-telling 8 ball toy. Type a yes or no question, then drag the ball around or press Shake, and one of twenty answers floats up in its blue window. A glossy black ball sits on a dark red table in front of coral sun rays. Also known as a magic 8 ball, fortune teller, decision maker or yes/no oracle.">
+<meta name="claude:search" content="A fortune-telling 8 ball toy. Type a yes or no question, then drag the ball around, press Shake or, where the browser allows it, shake the phone, and one of twenty answers floats up in its blue window. A glossy black ball sits on a dark red table in front of coral sun rays. Also known as a magic 8 ball, fortune teller, decision maker or yes/no oracle.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=DM+Sans:wght@500;700&display=swap">
 <style>
@@ -27,6 +27,8 @@ input{flex:1;padding:0 22px;background:var(--cream);color:var(--ink)}
 input::placeholder{color:#7d5560;opacity:1}
 button{padding:0 28px;background:var(--sun);color:var(--ink);font-weight:700;cursor:pointer}
 button:hover{background:#ffd663}
+#motion{margin-top:12px;width:100%;background:none;color:var(--cream);box-shadow:inset 0 0 0 2px #c4657f}
+#motion[hidden]{display:none}
 button:active{transform:translateY(2px)}
 :focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 </style>
@@ -86,6 +88,7 @@ button:active{transform:translateY(2px)}
       <input id="question" type="text" maxlength="120" autocomplete="off" placeholder="Will I…?" aria-label="Your yes or no question">
       <button id="shake">Shake</button>
     </form>
+    <button id="motion" type="button" hidden>Turn on phone shaking</button>
   </div>
 </main>
 
@@ -161,7 +164,7 @@ function engrave(text) {
 // turn: 0 shows the 8, half a turn shows the window. rise: how far the die has floated up.
 const s = {x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, turn: 0, spin: 0, goal: 0, rise: 0, tilt: 0};
 let mode = 'rest';                     // rest, held, shaking, settling, answered
-let until = 0, jolt = 0, answer = null, hold = null, last = performance.now();
+let answeredAt = -Infinity, until = 0, jolt = 0, answer = null, hold = null, last = performance.now();
 
 // Place a disc of radius r on the sphere, seen from the front.
 function stick(el, r, angle) {
@@ -251,6 +254,7 @@ function reveal() {
   s.tilt = Math.random() * 16 - 8;
   s.rise = 0;
   mode = 'answered';
+  answeredAt = performance.now();
   show(next, question.value.trim());
 }
 
@@ -291,6 +295,54 @@ function drop(e) {
 }
 ball.addEventListener('pointerup', drop);
 ball.addEventListener('pointercancel', drop);
+
+/* ---------- Shaking the phone itself ---------- */
+
+const FORCE = 12;                      // m/s² beyond gravity that counts as a jolt
+const motion = $('motion');
+let jolts = [], pull = null, sensing = false;
+
+function feel(e) {
+  let {x, y, z} = e.acceleration ?? {};
+  if (x == null) {
+    // No gravity-free reading on this phone, so subtract a slow average instead.
+    const g = e.accelerationIncludingGravity;
+    if (g?.x == null) return;
+    pull ??= {x: g.x, y: g.y, z: g.z};
+    for (const k of ['x', 'y', 'z']) pull[k] += (g[k] - pull[k]) * .1;
+    x = g.x - pull.x; y = g.y - pull.y; z = g.z - pull.z;
+  }
+  if (!sensing) {
+    sensing = true;
+    motion.hidden = true;
+    if (mode === 'rest') say.textContent = 'Think of a yes or no question, then shake your phone.';
+  }
+  const now = performance.now();
+  if (Math.hypot(x, y, z) < FORCE || now - (jolts.at(-1) ?? -Infinity) < 80) return;
+  jolts = [...jolts.filter(t => now - t < 900), now];
+  if (mode === 'shaking') { until = Math.max(until, now + 450); return; }   // keep going while you do
+  // Three jolts make a shake. The pause stops the end of one shake from starting another.
+  if (jolts.length < 3 || hold || mode === 'settling' || now - answeredAt < 1500) return;
+  jolts = [];
+  question.blur();
+  shake();
+}
+
+// Embedded pages can't read motion, so only try when the page is open on its own.
+if (window.top === window && 'DeviceMotionEvent' in window) {
+  addEventListener('devicemotion', feel);
+  // iPhones stay silent until you tap to allow it. Other phones have usually reported in by now.
+  if (DeviceMotionEvent.requestPermission && matchMedia('(pointer: coarse)').matches)
+    setTimeout(() => { motion.hidden = sensing; }, 700);
+  motion.addEventListener('click', async () => {
+    const reply = await DeviceMotionEvent.requestPermission().catch(() => 'denied');
+    if (reply === 'granted') {
+      motion.hidden = true;
+      removeEventListener('devicemotion', feel);
+      addEventListener('devicemotion', feel);
+    } else say.textContent = 'Motion is blocked. Close this tab, open the page again and choose Allow.';
+  });
+}
 
 /* ---------- Start, keeping the question and answer across page updates ---------- */
 
