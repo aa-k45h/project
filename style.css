@@ -4,7 +4,7 @@
   --soft: #b4cdd0;
   --mint: #9fe6dc;
   --title: clamp(38px, min(11.6vw, 8vh), 68px);
-  --size: max(180px, min(76vw, 50vh, 92vh - 1.1 * var(--title) - 235px, 460px));   /* the ball's diameter */
+  --size: max(180px, min(76vw, 50vh, 92vh - 1.1 * var(--title) - 233px, 460px));   /* the ball's diameter */
 }
 * { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; }
@@ -24,7 +24,7 @@ main {
 }
 h1 {
   margin: 0;
-  font: 500 var(--title)/1.1 "Geist", system-ui, sans-serif;
+  font: 500 var(--title)/1.1 "Geist", "Inter", system-ui, sans-serif;
   letter-spacing: -.045em;
   white-space: nowrap;
 }
@@ -49,12 +49,13 @@ h1 {
 #panel { width: 100%; max-width: 520px; text-align: center; }
 #say { margin: 0 0 16px; min-height: 3em; display: grid; place-content: center; overflow-wrap: anywhere; text-wrap: balance; color: var(--soft); }
 #say.unseen { opacity: 0; user-select: none; -webkit-user-select: none; }
-form, #extra { display: flex; gap: 10px; }
-#extra { margin-top: 12px; }
 
 /* Frosted glass: a flat, faint white over whatever is behind it, heavily blurred, with a hairline edge.
    It sits in front of the ball, so the ball shows through when it is dragged behind. */
 #ask, #extra { position: relative; z-index: 2; }
+#ask { display: grid; }
+/* However many options there are, they share the bar's width equally. */
+#extra { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
 input, button {
   --frost: #ffffff0d;
   height: 54px;
@@ -67,16 +68,16 @@ input, button {
   backdrop-filter: blur(30px) saturate(180%);
   box-shadow: inset 0 0 0 .5px #ffffff3d;
 }
-input { flex: 1; padding: 0 22px; }
+input { padding: 0 24px; text-align: center; }
 input::placeholder { color: #d0e2e4; opacity: 1; }
-button { padding: 0 28px; font-weight: 600; cursor: pointer; transition: transform .15s; }
-button:active { transform: scale(.97); }
-#extra button { flex: 1 1 auto; padding: 0 14px; }
-#extra #sound { flex: 0 0 54px; padding: 0; margin-left: auto; display: grid; place-items: center; }
+button { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0; font-size: 16px; cursor: pointer; transition: transform .15s; }
+button:disabled { color: #ffffff66; cursor: default; }
+button:enabled:active { transform: scale(.97); }
 @media (hover: hover) {
-  button:hover { --frost: #ffffff1a; }
+  button:enabled:hover { --frost: #ffffff1a; }
 }
-#sound svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+button svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 #sound[aria-pressed=true] .off, #sound[aria-pressed=false] .on { display: none; }
+@media (max-width: 350px) { button { gap: 5px; font-size: 14px; } button svg { width: 18px; height: 18px; } }
 [hidden], #extra [hidden] { display: none; }
 :focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }

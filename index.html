@@ -18,11 +18,13 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
+<!-- Geist has no ∞, so that one character comes from Inter. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500&text=%E2%88%9E&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-  <h1>Ask the 8 ball</h1>
+  <h1 aria-label="Ask the 8 ball">Ask the ∞ ball</h1>
 
   <div id="stage">
     <div id="ball" role="button" tabindex="0" aria-label="Shake the 8 ball">
@@ -39,11 +41,17 @@
       <input id="question" type="text" maxlength="120" autocomplete="off" enterkeyhint="go" placeholder="Will I…?" aria-label="Your yes or no question">
     </form>
     <div id="extra">
-      <button id="motion" type="button" hidden>Turn on shaking</button>
-      <button id="share" type="button" hidden>Share</button>
-      <button id="save" type="button" hidden>Save image</button>
-      <button id="sound" type="button" aria-pressed="true" aria-label="Sound">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.500z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg>
+      <button id="motion" type="button" aria-label="Turn on phone shaking" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.500 8.500v7M19.500 8.500v7"/></svg>Shaking
+      </button>
+      <button id="share" type="button" hidden disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14.500V4M8.500 7.500 12 4l3.500 3.500M7 11H6v9h12v-9h-1"/></svg>Share
+      </button>
+      <button id="save" type="button" hidden disabled aria-label="Save image">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10.500M8.500 11l3.500 3.500 3.500-3.500M5 16v4h14v-4"/></svg>Save
+      </button>
+      <button id="sound" type="button" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg>Sound
       </button>
     </div>
   </div>

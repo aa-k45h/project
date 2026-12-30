@@ -24,7 +24,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- The display in the ball ---------- */
 
-const TYPE = '"Geist", system-ui, sans-serif';
+const TYPE = '"Geist", "Inter", system-ui, sans-serif';
 const pen = document.createElement('canvas').getContext('2d');
 
 // Every way to break the words into lines.
@@ -404,11 +404,11 @@ for (const kind of ['pointerup', 'keydown']) addEventListener(kind, unlock);   /
 
 // Phones open their share sheet (WhatsApp, Save Image and so on); browsers without one offer a download instead.
 const canShare = navigator.canShare?.({files: [new File([''], 'test.png', {type: 'image/png'})]});
+$(canShare ? 'share' : 'save').hidden = false;
 let picture = null;                    // the latest answer as an image file, ready to share
 
 function offer(on) {
-  $('share').hidden = !(on && canShare);
-  $('save').hidden = !on || canShare;
+  $('share').disabled = $('save').disabled = !on;
   picture = on ? drawResult() : null;
   picture?.catch(() => {});            // reported when the button is pressed
 }
@@ -462,7 +462,7 @@ async function drawResult() {
   } else {
     ctx.font = `500 124px ${TYPE}`;
     if ('letterSpacing' in ctx) ctx.letterSpacing = '-5.5px';
-    ctx.fillText('Ask the 8 ball', X, 240, 940);
+    ctx.fillText('Ask the ∞ ball', X, 240, 940);
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   }
 
