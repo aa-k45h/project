@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ask the 8 ball</title>
-<meta name="claude:search" content="A fortune-telling 8 ball toy. Type a yes or no question, then throw the ball around, press Shake or, where the browser allows it, shake the phone. The ball bounces off the edges of the screen in 3D and one of twenty answers floats up in its blue window. Each answer can be shared as a picture. A glossy black ball sits on a plain, whitish sage green background. Also known as a magic 8 ball, fortune teller, decision maker or yes/no oracle.">
+<meta name="claude:search" content="A fortune-telling 8 ball toy. Type a yes or no question, then throw the ball around, press Shake or, where the browser allows it, shake the phone. The ball bounces off the edges of the screen in 3D and one of forty answers floats up in its blue window. Each answer can be shared as a picture. A glossy black ball sits on a plain, whitish sage green background. Also known as a magic 8 ball, fortune teller, decision maker or yes/no oracle.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#e3ebdc">
 <meta property="og:title" content="Ask the 8 ball">
@@ -113,10 +113,16 @@ button:active{transform:translateY(2px)}
 <script>
 {
 const ANSWERS = [
+  // The classics: 10 yes, 5 unsure, 5 no
   'It is certain', 'It is decidedly so', 'Without a doubt', 'Yes, definitely', 'You may rely on it',
   'As I see it, yes', 'Most likely', 'Outlook good', 'Yes', 'Signs point to yes',
   'Reply hazy, try again', 'Ask again later', 'Better not tell you now', 'Cannot predict now', 'Concentrate and ask again',
-  "Don't count on it", 'My reply is no', 'My sources say no', 'Outlook not so good', 'Very doubtful'
+  "Don't count on it", 'My reply is no', 'My sources say no', 'Outlook not so good', 'Very doubtful',
+  // Our own, in the same balance
+  'Obviously, yes', 'Go for it', 'Yes, but act surprised', 'Big yes energy', 'Do it for the story',
+  'Even your ex says yes', 'Yes, and tell everyone', 'Bet on it', 'Finally, a yes', 'Yes, you legend',
+  'Ask your mum', 'Flip a coin instead', 'I was napping, ask again', 'You already know', 'Buy me a drink first',
+  'Absolutely not', 'Nice try, but no', 'Not in this lifetime', 'No, go to bed', 'Let it go'
 ];
 
 const $ = id => document.getElementById(id);
