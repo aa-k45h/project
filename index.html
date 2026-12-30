@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <title>Ask the 8 ball</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Ask a yes or no question, then shake.">
+<meta name="description" content="Ask a yes or no question, then tap the ball.">
 <meta name="theme-color" content="#03121a">
 <meta property="og:title" content="Ask the 8 ball">
-<meta property="og:description" content="Ask a yes or no question, then shake.">
+<meta property="og:description" content="Ask a yes or no question, then tap the ball.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ask-the-8-ball.vercel.app/">
 <meta property="og:image" content="https://ask-the-8-ball.vercel.app/preview.jpg">
@@ -25,7 +25,7 @@
   <h1>Ask the 8 ball</h1>
 
   <div id="stage">
-    <div id="ball" aria-hidden="true">
+    <div id="ball" role="button" tabindex="0" aria-label="Shake the 8 ball">
       <img id="eight" class="face" src="eight.webp" alt="" draggable="false">
       <canvas id="screen" class="face"></canvas>
       <div id="limb"></div>
@@ -34,10 +34,9 @@
   </div>
 
   <div id="panel">
-    <p id="say" role="status">Think of a yes or no question, then shake the ball.</p>
+    <p id="say" role="status">Think of a yes or no question, then tap the ball.</p>
     <form id="ask">
-      <input id="question" type="text" maxlength="120" autocomplete="off" placeholder="Will I…?" aria-label="Your yes or no question">
-      <button id="shake">Shake</button>
+      <input id="question" type="text" maxlength="120" autocomplete="off" enterkeyhint="go" placeholder="Will I…?" aria-label="Your yes or no question">
     </form>
     <div id="extra">
       <button id="motion" type="button" hidden>Turn on shaking</button>

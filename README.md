@@ -1,6 +1,6 @@
 # Ask the 8 ball
 
-Type a yes or no question, then tap the ball, press Shake or Space, or shake your phone. The ball spins fast, slows down and stops on an answer, which you can share as a picture. You can also drag it anywhere on the screen: it rolls under your finger and drifts back when you let go.
+Type a yes or no question, then tap the ball, press Enter or Space, or shake your phone. The ball spins fast, slows down and stops on an answer, which you can share as a picture. You can also drag it anywhere on the screen: it rolls under your finger and drifts back when you let go.
 
 Live at https://ask-the-8-ball.vercel.app.
 

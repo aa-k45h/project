@@ -392,7 +392,8 @@ ball.addEventListener('pointerup', drop);
 ball.addEventListener('pointercancel', drop);
 
 addEventListener('keydown', e => {
-  if (e.code !== 'Space' || e.repeat || e.target.closest('input, button')) return;
+  const pressed = e.code === 'Space' || (e.code === 'Enter' && e.target === ball);
+  if (!pressed || e.repeat || e.target.closest('input, button')) return;
   e.preventDefault();
   unlock();
   shake();
@@ -485,7 +486,7 @@ async function drawResult() {
   return new File([blob], 'ask-the-8-ball.png', {type: 'image/png'});
 }
 
-const sorry = () => { tell("That didn't work. Shake again for a new picture."); };
+const sorry = () => { tell("That didn't work. Tap the ball for a new picture."); };
 $('share').addEventListener('click', async () => {
   try { await navigator.share({files: [await picture]}); }
   catch (e) { if (e.name !== 'AbortError') sorry(); }   // AbortError: they closed the share sheet
@@ -519,7 +520,7 @@ function feel(e) {
   if (!sensing) {
     sensing = true;
     motion.hidden = true;
-    if (mode === 'rest') tell('Think of a yes or no question, then shake your phone.');
+    if (mode === 'rest') tell('Think of a yes or no question, then tap the ball or shake your phone.');
   }
   const now = performance.now();
   if (Math.hypot(x, y, z) < FORCE || now - (jolts.at(-1) ?? -Infinity) < 80) return;
