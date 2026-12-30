@@ -24,7 +24,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- The display in the ball ---------- */
 
-const TYPE = '"League Spartan", "Century Gothic", sans-serif';
+const TYPE = '"Geist", system-ui, sans-serif';
 const pen = document.createElement('canvas').getContext('2d');
 
 // Every way to break the words into lines.
@@ -453,14 +453,16 @@ async function drawResult() {
   if (about) {
     let size = 72, lines;
     for (; size > 14; size -= 2) {
-      ctx.font = `700 ${size}px "DM Sans", system-ui, sans-serif`;
+      ctx.font = `700 ${size}px "Geist", system-ui, sans-serif`;
       lines = wrap(ctx, about, 920);
       if (lines.length * size * 1.2 <= 250) break;
     }
     lines.forEach((l, i) => ctx.fillText(l, X, 200 + (i - (lines.length - 1) / 2) * size * 1.2 + size * .35));
   } else {
-    ctx.font = `500 112px ${TYPE}`;
-    ctx.fillText('ASK THE 8 BALL', X, 235, 940);
+    ctx.font = `500 124px ${TYPE}`;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '-5.5px';
+    ctx.fillText('Ask the 8 ball', X, 240, 940);
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   }
 
   disc(BALL / 2 - 1, '#000');
@@ -475,7 +477,7 @@ async function drawResult() {
 
   // Where to find it.
   ctx.fillStyle = '#b4cdd0';
-  ctx.font = '500 38px "DM Sans", system-ui, sans-serif';
+  ctx.font = '500 38px "Geist", system-ui, sans-serif';
   ctx.fillText('ask-the-8-ball.vercel.app', X, 1268);
 
   const blob = await new Promise(done => canvas.toBlob(done, 'image/png'));

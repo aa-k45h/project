@@ -3,8 +3,8 @@
   --ink: #eefaf8;
   --soft: #b4cdd0;
   --mint: #9fe6dc;
-  --title: clamp(36px, min(10.5vw, 8vh), 64px);
-  --size: max(180px, min(76vw, 50vh, 92vh - var(--title) - 235px, 460px));   /* the ball's diameter */
+  --title: clamp(38px, min(11.6vw, 8vh), 68px);
+  --size: max(180px, min(76vw, 50vh, 92vh - 1.1 * var(--title) - 235px, 460px));   /* the ball's diameter */
 }
 * { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; }
@@ -12,7 +12,7 @@ body {
   margin: 0;
   color: var(--ink);
   background: radial-gradient(ellipse at 50% 44%, #0d444b, #072a32 34%, #04161d 66%, #020b10) #020b10 fixed;
-  font: 500 17px/1.45 "DM Sans", system-ui, sans-serif;
+  font: 500 17px/1.45 "Geist", system-ui, sans-serif;
   overflow-x: clip;
 }
 main {
@@ -24,9 +24,8 @@ main {
 }
 h1 {
   margin: 0;
-  font: 500 var(--title)/1 "League Spartan", "Century Gothic", sans-serif;
-  letter-spacing: .01em;
-  text-transform: uppercase;
+  font: 500 var(--title)/1.1 "Geist", system-ui, sans-serif;
+  letter-spacing: -.045em;
   white-space: nowrap;
 }
 
@@ -57,7 +56,7 @@ form, #extra { display: flex; gap: 10px; }
    It sits in front of the ball, so the ball shows through when it is dragged behind. */
 #ask, #extra { position: relative; z-index: 2; }
 input, button {
-  --frost: #ffffff1c;
+  --frost: #ffffff0d;
   height: 54px;
   border: 0;
   border-radius: 27px;
@@ -72,12 +71,12 @@ input { flex: 1; padding: 0 22px; }
 input::placeholder { color: #d0e2e4; opacity: 1; }
 button { padding: 0 28px; font-weight: 600; cursor: pointer; transition: transform .15s; }
 button:active { transform: scale(.97); }
-#shake { --frost: #ffffff38; }
+#shake { --frost: #ffffff1f; }
 #extra button { flex: 1 1 auto; padding: 0 14px; }
 #extra #sound { flex: 0 0 54px; padding: 0; margin-left: auto; display: grid; place-items: center; }
 @media (hover: hover) {
-  button:hover { --frost: #ffffff2b; }
-  #shake:hover { --frost: #ffffff4a; }
+  button:hover { --frost: #ffffff1a; }
+  #shake:hover { --frost: #ffffff2e; }
 }
 #sound svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 #sound[aria-pressed=true] .off, #sound[aria-pressed=false] .on { display: none; }
