@@ -1,24 +1,54 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Magic 8 Ball</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=League+Spartan:wght@900&display=swap">
+<title>Ask the 8 ball</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Ask a yes or no question, then shake.">
+<meta name="theme-color" content="#03121a">
+<meta property="og:title" content="Ask the 8 ball">
+<meta property="og:description" content="Ask a yes or no question, then shake.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ask-the-8-ball.vercel.app/">
+<meta property="og:image" content="https://ask-the-8-ball.vercel.app/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A glossy black 8 ball with a green reflection">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=League+Spartan:wght@500;600&display=swap">
 <link rel="stylesheet" href="style.css">
+</head>
 <body>
-<canvas aria-hidden="true"></canvas>
-<header><button id="sound" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M2 10v4m5-8v12M12 2v20M17 7v10m5-7v4"/></svg><span>Sound on</span></button></header>
 <main>
-<h1>Magic 8 Ball</h1>
-<p>Think of a yes or no question.</p>
-<section>
-<div class="orbit"></div><div class="orbit second"></div>
-<button id="ball" aria-label="Shake the magic ball"><img src="ball.png" alt=""><span id="windowFace"><strong aria-live="polite"></strong></span></button>
-</section>
-<button id="shake"><svg viewBox="0 0 24 24"><g transform="rotate(25 12 12)"><rect x="7" y="5" width="10" height="14" rx="3"/><path d="M4 7v10M1 9v6M20 7v10M23 9v6"/></g></svg><span>Shake the ball</span></button>
-<small>or press <kbd>Space</kbd></small>
-<button hidden id="motion" aria-pressed="false">Enable phone shake</button>
+  <h1>Ask the 8 ball</h1>
+
+  <div id="stage">
+    <div id="ball" aria-hidden="true">
+      <img id="eight" class="face" src="eight.webp" alt="" draggable="false">
+      <canvas id="screen" class="face"></canvas>
+      <div id="limb"></div>
+      <img id="gloss" src="gloss.webp" alt="" draggable="false">
+    </div>
+  </div>
+
+  <div id="panel">
+    <p id="say" role="status">Think of a yes or no question, then shake the ball.</p>
+    <form id="ask">
+      <input id="question" type="text" maxlength="120" autocomplete="off" placeholder="Will I…?" aria-label="Your yes or no question">
+      <button id="shake">Shake</button>
+    </form>
+    <div id="extra">
+      <button id="motion" type="button" hidden>Turn on shaking</button>
+      <button id="share" type="button" hidden>Share</button>
+      <button id="save" type="button" hidden>Save image</button>
+      <button id="sound" type="button" aria-pressed="true" aria-label="Sound">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.500z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg>
+      </button>
+    </div>
+  </div>
 </main>
-<div id="glass"></div>
-<script src="oracle.js"></script>
-</body></html>
+<script src="ball.js"></script>
+</body>
+</html>
