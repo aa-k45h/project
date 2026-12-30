@@ -324,7 +324,7 @@ function shake() {
   if (mode === 'spinning' || mode === 'landing') return;
   offer(false);
   if (calm.matches) { s.q = WINDOW; return reveal(); }
-  tell('Spinning…');
+  tell('Spinning…', true);
   mode = 'spinning';
   until = performance.now() + SPIN;
   s.way = Math.random() < .5 ? -1 : 1;
@@ -333,7 +333,7 @@ function shake() {
   whoosh(-s.way * .4);
 }
 
-// The line under the ball. An answer is on the ball already, so here it is only for screen readers.
+// The line under the ball. You can see it spin and see its answer, so those are said only to screen readers.
 function tell(text, unseen = false) {
   say.textContent = text;
   say.classList.toggle('unseen', unseen);
