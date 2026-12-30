@@ -1,9 +1,7 @@
-# Ask the 8 ball
+# Magic 8 Ball
 
-A magic 8 ball in one web page. Type a yes or no question, then throw the ball or press Shake. It bounces off the edges of the screen and comes back with an answer, which you can share as a picture.
+Think of a yes or no question, then shake the ball: press the button, tap the ball, press Space or shake your phone.
 
-On a phone you can shake the phone itself. That needs the page to be served over https, and iPhones ask for permission first.
+Live at https://ask-the-8-ball.vercel.app. Open `index.html` in a browser to run it; there is nothing to install or build. To change what it can say, edit the `answers` list in `oracle.js`.
 
-Open `index.html` in a browser. There is nothing to install or build. To change what it can say, edit the `ANSWERS` list in that file.
-
-Live at https://ask-the-8-ball.vercel.app. `preview.png` is the picture chat apps show for the link.
+Phone shaking needs the page to be served over https, and iPhones ask for permission first.
