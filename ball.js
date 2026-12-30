@@ -14,7 +14,8 @@ const ANSWERS = [
 ];
 
 const R = 180;
-const FLIGHT = 2300;                   // how long a shake lasts, in ms
+const FAST = 5.6 * 2 * Math.PI;        // full spinning speed, in radians a second: 5.6 turns
+const SPIN = 1150;                     // how long it spins before it starts to slow down, in ms
 const EIGHT_R = 90, SCREEN_R = 102.6;  // the radius of each face
 
 const $ = id => document.getElementById(id);
@@ -138,7 +139,7 @@ function drawScreen(ctx, width, text, power) {
 
 // Which way up the ball is, as a quaternion [w, x, y, z]. Screen axes: x right, y down, z towards you.
 const EIGHT = [1, 0, 0, 0];            // the 8 faces you
-const WINDOW = [0, 1, 0, 0];           // half a turn about x: the window faces you
+const WINDOW = [0, 0, 1, 0];           // half a turn about y, like a globe: the window faces you
 
 const times = ([a, b, c, d], [e, f, g, h]) => [
   a * e - b * f - c * g - d * h, a * f + b * e + c * h - d * g,
@@ -168,7 +169,7 @@ function turnTo(q, goal, f) {
 function stick(el, r, [w, x, y, z]) {
   const out = 1 - 2 * (x * x + y * y);   // how squarely it faces you
   const deep = Math.sqrt(R ** 2 - r ** 2) / unitsPerPx;
-  el.style.visibility = out > .01 ? '' : 'hidden';
+  el.style.opacity = Math.max(0, Math.min(1, (out - .03) / .12));   // fades as it turns edge-on
   el.style.transform = `matrix(${[
     1 - 2 * (y * y + z * z), 2 * (x * y + w * z),
     2 * (x * y - w * z), 1 - 2 * (x * x + z * z),
@@ -177,7 +178,7 @@ function stick(el, r, [w, x, y, z]) {
 
 /* ---------- Sound ---------- */
 
-let audio, master, hiss, loud = true, lastKnock = 0;
+let audio, master, hiss, loud = true;
 
 // Browsers only allow sound after a tap or key press, so this is called from those.
 function unlock() {
@@ -212,13 +213,9 @@ function play(hz, end, volume, length, pan, swish = false) {
   source.stop(t + length);
 }
 const whoosh = pan => play(380 + Math.random() * 300, 145, .3, .5, pan, true);
-function knock(pan) {
-  const now = performance.now();
-  if (now - lastKnock < 60) return;
-  lastKnock = now;
-  play(168 + Math.random() * 30, 74, .32, .16, pan);
-  play(900, 420, .06, .07, pan);
-  whoosh(-pan);
+function click() {
+  play(168, 74, .3, .16, 0);
+  play(900, 420, .06, .07, 0);
 }
 function chime() {
   play(720, 715, .11, 1.2, 0);
@@ -233,10 +230,10 @@ $('sound').addEventListener('click', () => {
 
 /* ---------- Motion ---------- */
 
-// Position, speed, size (nearer is bigger), which way up, and how brightly the display is lit.
-const s = {x: 0, y: 0, vx: 0, vy: 0, size: 1, q: EIGHT, power: 0};
-let mode = 'rest';                     // rest, held, flying, settling, answered
-let answeredAt = -Infinity, launched = 0, until = 0, answer = null, asked = '', hold = null, last = performance.now();
+// Where the ball is, which way up, how fast it spins and which way (1 right, -1 left), and how brightly the display is lit.
+const s = {x: 0, y: 0, vx: 0, vy: 0, q: EIGHT, rate: 0, way: 1, power: 0};
+let mode = 'rest';                     // rest, spinning, landing, answered
+let answeredAt = -Infinity, until = 0, landing = null, turned = 0, answer = null, asked = '', hold = null, last = performance.now();
 let unitsPerPx = 1, stale = true;
 
 function measure() {
@@ -246,63 +243,74 @@ function measure() {
 }
 new ResizeObserver(measure).observe(stage);
 
-// The edges of the screen, measured from the ball's resting place.
-function walls() {
+// How far the ball can go from its resting place before it meets an edge of the screen.
+function reach() {
   const box = stage.getBoundingClientRect(), k = unitsPerPx;
-  const x = box.left + box.width / 2, y = box.top + box.height / 2;
-  return {left: -x * k, right: (document.documentElement.clientWidth - x) * k, top: -y * k, bottom: (innerHeight - y) * k};
+  return {left: -box.left * k, right: (document.documentElement.clientWidth - box.right) * k, top: -box.top * k, bottom: (innerHeight - box.bottom) * k};
+}
+function moveTo(x, y) {
+  const to = reach();
+  s.x = Math.max(Math.min(to.left, 0), Math.min(Math.max(to.right, 0), x));
+  s.y = Math.max(Math.min(to.top, 0), Math.min(Math.max(to.bottom, 0), y));
 }
 
 function draw() {
-  ball.style.transform = `translate3d(${s.x / unitsPerPx}px,${s.y / unitsPerPx}px,0) scale(${s.size})`;
+  ball.style.transform = `translate(${s.x / unitsPerPx}px,${s.y / unitsPerPx}px)`;
   stick($('eight'), EIGHT_R, s.q);
   stick(screen8, SCREEN_R, times(s.q, WINDOW));
   if (stale) { drawScreen(screen8.getContext('2d'), screen8.width, answer || '', s.power); stale = false; }
 }
 
-// Fly about the screen, bouncing off its four edges while swinging towards you and away.
-function fly(now, dt) {
-  const w = walls(), wide = w.right - w.left, high = w.bottom - w.top;
-  const biggest = Math.min(1.25, .94 * Math.min(wide, high) / (2 * R));
-  const swing = .5 - .5 * Math.cos((now - launched) / 1150 * 2 * Math.PI);   // 0 far, 1 near
-  s.size += (biggest * (.5 + .5 * swing) - s.size) * Math.min(1, dt * 9);
-
-  const reach = R * s.size, x = s.x, y = s.y;
-  s.x += s.vx * dt;
-  s.y += s.vy * dt;
-  // Fast enough to reach every edge, whatever the shape of the screen.
-  const across = Math.max(wide - 1.4 * R, 200) / .5, down = Math.max(high - 1.4 * R, 200) / .62;
-  const bounce = speed => speed * (.9 + Math.random() * .25);
-  if (s.x < w.left + reach) { s.x = w.left + reach; s.vx = bounce(across); knock(-.7); }
-  else if (s.x > w.right - reach) { s.x = w.right - reach; s.vx = -bounce(across); knock(.7); }
-  if (s.y < w.top + reach) { s.y = w.top + reach; s.vy = bounce(down); knock(s.x / 400); }
-  else if (s.y > w.bottom - reach) { s.y = w.bottom - reach; s.vy = -bounce(down); knock(s.x / 400); }
-  s.q = roll(s.q, (s.x - x) / s.size, (s.y - y) / s.size);
+// Drift back to the resting place, slowing all the way.
+function goHome(dt) {
+  const pull = 3.2;
+  if (Math.hypot(s.x, s.y, s.vx, s.vy) < .2) { s.x = s.y = s.vx = s.vy = 0; return; }
+  s.vx -= (pull ** 2 * s.x + 2 * pull * s.vx) * dt;
+  s.vy -= (pull ** 2 * s.y + 2 * pull * s.vy) * dt;
+  moveTo(s.x + s.vx * dt, s.y + s.vy * dt);
 }
 
-// Spring back to the middle, turning to show the right side.
-function goHome(dt, side) {
-  s.vx += (-s.x * 170 - s.vx * 21) * dt;
-  s.vy += (-s.y * 170 - s.vy * 21) * dt;
-  s.x += s.vx * dt;
-  s.y += s.vy * dt;
-  s.size += (1 - s.size) * Math.min(1, dt * 7);
-  s.q = turnTo(s.q, side, 1 - Math.exp(-dt * 7));
+// Spin the ball on the spot by an angle, like a globe.
+const spun = (q, angle) => roll(q, s.way * angle * R, 0);
+
+// A soft swish each time round, so you hear it slow down.
+function swish(angle) {
+  const before = Math.floor(turned / (2 * Math.PI));
+  turned += angle;
+  if (Math.floor(turned / (2 * Math.PI)) > before) play(420, 170, .06 + .16 * s.rate / FAST, .3, s.way * .5, true);
+}
+
+// Start slowing down, over whichever number of turns stops with the window facing you.
+function land(now) {
+  const least = s.rate * .5;
+  let total = least;
+  for (let a = least; a < least + 2 * Math.PI; a += .03)
+    if (angleTo(spun(s.q, a), WINDOW) < angleTo(spun(s.q, total), WINDOW)) total = a;
+  // Speed falls away as (1 - u) ** 1.5, so the total angle is .4 of what full speed would cover.
+  landing = {end: spun(s.q, total), total, at: now, time: total / (.4 * s.rate) * 1000, left: total, rate: s.rate};
+  mode = 'landing';
 }
 
 function step(now) {
   const dt = Math.min((now - last) / 1000, .033);
   last = now;
 
-  if (mode === 'flying') {
-    if (now > until) mode = 'settling';
-    else fly(now, dt);
-  } else if (mode !== 'held') {
-    goHome(dt, mode === 'rest' ? EIGHT : WINDOW);
-    if (mode === 'settling' && angleTo(s.q, WINDOW) < .05 && Math.hypot(s.x, s.y) < 6) reveal();
-  }
+  if (!hold) goHome(dt);
+  if (mode === 'spinning') {
+    s.rate += (FAST - s.rate) * Math.min(1, dt * 7);
+    s.q = spun(s.q, s.rate * dt);
+    swish(s.rate * dt);
+    if (now > until) land(now);
+  } else if (mode === 'landing') {
+    const u = Math.min(1, (now - landing.at) / landing.time), left = landing.total * (1 - u) ** 2.5;
+    s.rate = landing.rate * (1 - u) ** 1.5;
+    s.q = spun(turnTo(landing.end, WINDOW, u * u * (3 - 2 * u)), -left);   // easing out any lean
+    swish(landing.left - left);
+    landing.left = left;
+    if (u > .93) reveal();
+  } else if (!hold) s.q = turnTo(s.q, mode === 'rest' ? EIGHT : WINDOW, 1 - Math.exp(-dt * 2.6));
 
-  const on = mode === 'answered' || (mode === 'held' && hold?.was === 'answered');
+  const on = mode === 'answered';
   const power = calm.matches ? +on : Math.max(0, Math.min(1, s.power + dt * (on ? 1.8 : -5)));
   if (power !== s.power) { s.power = power; stale = true; }
 
@@ -312,28 +320,30 @@ function step(now) {
 
 /* ---------- Asking ---------- */
 
-// Send the ball flying, in the direction it was thrown if it was.
-function shake(vx = 0, vy = 0) {
-  if (mode === 'flying' || mode === 'settling') return;
+function shake() {
+  if (mode === 'spinning' || mode === 'landing') return;
   offer(false);
-  whoosh(Math.sign(vx) * .4);
   if (calm.matches) { s.q = WINDOW; return reveal(); }
-  say.textContent = 'Shaking…';
-  mode = 'flying';
-  launched = performance.now();
-  until = launched + FLIGHT;
-  const w = walls();
-  s.vx = (vx ? Math.sign(vx) : Math.random() < .5 ? -1 : 1) * Math.max(Math.abs(vx), (w.right - w.left) * 1.6);
-  s.vy = (vy ? Math.sign(vy) : -1) * Math.max(Math.abs(vy), (w.bottom - w.top) * 1.5);
+  tell('Spinning…');
+  mode = 'spinning';
+  until = performance.now() + SPIN;
+  s.way = Math.random() < .5 ? -1 : 1;
+  s.rate = 0;
+  turned = 0;
+  whoosh(-s.way * .4);
+}
+
+// The line under the ball. An answer is on the ball already, so here it is only for screen readers.
+function tell(text, unseen = false) {
+  say.textContent = text;
+  say.classList.toggle('unseen', unseen);
 }
 
 function show(text, about) {
   answer = text;
   asked = about;
   stale = true;
-  const b = document.createElement('b');
-  b.textContent = text + '.';
-  say.replaceChildren(...(asked ? [asked, b] : [b]));
+  tell(text + '.', true);
   offer(true);
 }
 
@@ -341,6 +351,7 @@ function reveal() {
   let next;
   do next = ANSWERS[Math.floor(Math.random() * ANSWERS.length)]; while (next === answer);
   mode = 'answered';
+  click();
   chime();
   answeredAt = performance.now();
   show(next, question.value.trim());
@@ -348,39 +359,34 @@ function reveal() {
 
 $('ask').addEventListener('submit', e => { e.preventDefault(); question.blur(); unlock(); shake(); });
 
-/* Pick the ball up, move it anywhere and let go to throw it. A tap shakes it for you. */
+/* Drag the ball anywhere and it rolls along; let go and it drifts home. A tap spins it for an answer. */
 ball.addEventListener('pointerdown', e => {
-  if (hold || mode === 'flying' || mode === 'settling') return;
+  if (hold || mode === 'spinning' || mode === 'landing') return;
   ball.setPointerCapture(e.pointerId);
   ball.classList.add('held');
-  hold = {id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, vx: 0, vy: 0, far: 0, was: mode};
+  s.vx = s.vy = 0;
+  hold = {id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, far: 0};
 });
 ball.addEventListener('pointermove', e => {
   if (!hold || e.pointerId !== hold.id) return;
-  const w = walls(), dx = (e.clientX - hold.x) * unitsPerPx, dy = (e.clientY - hold.y) * unitsPerPx;
+  const dx = (e.clientX - hold.x) * unitsPerPx, dy = (e.clientY - hold.y) * unitsPerPx;
   const dt = Math.max(e.timeStamp - hold.at, 4) / 1000;
   Object.assign(hold, {x: e.clientX, y: e.clientY, at: e.timeStamp, far: hold.far + Math.hypot(dx, dy)});
-  hold.vx += (dx / dt - hold.vx) * .4;
-  hold.vy += (dy / dt - hold.vy) * .4;
-  if (calm.matches || hold.far < 10) return;
-  mode = 'held';
-  s.vx = s.vy = 0;
-  const reach = R * s.size, within = (v, a, b) => Math.max(a, Math.min(b, v));
-  s.x = within(s.x + dx, w.left + reach, w.right - reach);
-  s.y = within(s.y + dy, w.top + reach, w.bottom - reach);
+  s.vx += (dx / dt - s.vx) * .4;
+  s.vy += (dy / dt - s.vy) * .4;
+  moveTo(s.x + dx, s.y + dy);
   s.q = roll(s.q, dx, dy);
 });
 function drop(e) {
   if (!hold || e.pointerId !== hold.id) return;
-  const {far, vx, vy, was} = hold;
+  const {far, at} = hold;
   hold = null;
   ball.classList.remove('held');
-  if (e.type === 'pointercancel' && far < 10) return;
-  if (far < 10 || calm.matches) return shake();
-  mode = was;
-  if (far > 300) return shake(vx, vy);
-  // Not much of a throw: it rolls back to how it was.
-  if (was === 'rest') say.textContent = 'Harder than that. Give it a proper throw.';
+  // Carry on a little the way it was going, unless it was held still first.
+  const keep = e.timeStamp - at < 80 && !calm.matches ? Math.min(1, 900 / Math.hypot(s.vx, s.vy, 1)) : 0;
+  s.vx *= keep;
+  s.vy *= keep;
+  if (far < 10 && e.type === 'pointerup') shake();
 }
 ball.addEventListener('pointerup', drop);
 ball.addEventListener('pointercancel', drop);
@@ -477,7 +483,7 @@ async function drawResult() {
   return new File([blob], 'ask-the-8-ball.png', {type: 'image/png'});
 }
 
-const sorry = () => { say.textContent = "That didn't work. Shake again for a new picture."; };
+const sorry = () => { tell("That didn't work. Shake again for a new picture."); };
 $('share').addEventListener('click', async () => {
   try { await navigator.share({files: [await picture]}); }
   catch (e) { if (e.name !== 'AbortError') sorry(); }   // AbortError: they closed the share sheet
@@ -511,26 +517,17 @@ function feel(e) {
   if (!sensing) {
     sensing = true;
     motion.hidden = true;
-    if (mode === 'rest') say.textContent = 'Think of a yes or no question, then shake your phone.';
+    if (mode === 'rest') tell('Think of a yes or no question, then shake your phone.');
   }
-  // How hard the phone pushes the ball, along the screen whichever way round it is held.
-  const turn = (window.screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180;
-  const push = v => Math.max(-2600, Math.min(2600, v * 90));
-  const vx = push(-x * Math.cos(turn) + y * Math.sin(turn)), vy = push(y * Math.cos(turn) + x * Math.sin(turn));
   const now = performance.now();
   if (Math.hypot(x, y, z) < FORCE || now - (jolts.at(-1) ?? -Infinity) < 80) return;
   jolts = [...jolts.filter(t => now - t < 900), now];
-  if (mode === 'flying') {              // keep going while you do
-    until = Math.max(until, now + 450);
-    s.vx = push((s.vx + vx) / 90);
-    s.vy = push((s.vy + vy) / 90);
-    return;
-  }
+  if (mode === 'spinning') { until = Math.max(until, now + 450); return; }   // keep going while you do
   // Three jolts make a shake. The pause stops the end of one shake from starting another.
-  if (jolts.length < 3 || hold || mode === 'settling' || now - answeredAt < 1500) return;
+  if (jolts.length < 3 || hold || mode === 'landing' || now - answeredAt < 1500) return;
   jolts = [];
   question.blur();
-  shake(vx, vy);
+  shake();
 }
 
 if ('DeviceMotionEvent' in window) {
@@ -544,7 +541,7 @@ if ('DeviceMotionEvent' in window) {
       motion.hidden = true;
       removeEventListener('devicemotion', feel);
       addEventListener('devicemotion', feel);
-    } else say.textContent = 'Motion is blocked. Close this tab, open the page again and choose Allow.';
+    } else tell('Motion is blocked. Close this tab, open the page again and choose Allow.');
   });
 }
 
